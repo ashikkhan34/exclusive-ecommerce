@@ -1,8 +1,11 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 export const fetchProducts = createAsyncThunk("products/fetchProducts", async () => {
-  const res = await fetch("/productData.json");
-  return await res.json();
+  const res = await fetch("http://localhost:4000/api/product/");
+    const data = await res.json(); // parse JSON
+  console.log(data); // এখানে data থাকবে
+  return data;
+
 });
 
 const ProductSlice = createSlice({

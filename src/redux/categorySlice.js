@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 export const CategoryFetch = createAsyncThunk("categories/fetch", async () => {
-  const res = await fetch("/categorys.json");
+  const res = await fetch("http://localhost:4000/api/category");
   return await res.json();
 });
 

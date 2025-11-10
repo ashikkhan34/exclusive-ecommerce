@@ -12,6 +12,7 @@ const ProductPage = () => {
   const dispatch = useDispatch();
 
   const products = useSelector((state) => state.products);
+  console.log("Redux products:", products);
   const categories = useSelector((state) => state.categories);
 
   const [filteredProducts, setFilteredProducts] = useState([]);
@@ -97,7 +98,8 @@ const ProductPage = () => {
   }
 
   // All prices for slider
-  const allPrices = products.items.map((p) => p.discountPrice || p.mainPrice);
+  const allPrices = products.items?.map((p) => p.discountPrice || p.mainPrice);
+  console.log(allPrices)
 
   // Filter JSX (can reuse for mobile & desktop)
   const FilterContent = () => (
