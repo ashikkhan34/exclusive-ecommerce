@@ -1,84 +1,155 @@
 "use client";
+
+import { useForm } from "react-hook-form";
+import toast, { Toaster } from "react-hot-toast";
+import Swal from "sweetalert2";
 import { useState } from "react";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import axios from "axios";
+import { useRouter } from "next/navigation";
 
-export default function SignupPage() {
-  const [signupData, setSignupData] = useState({
-    name: "",
-    emailOrPhone: "",
-    password: "",
-  });
+export default function Page() {
+  const [showPass, setShowPass] = useState(false);
+  const router = useRouter();
 
-  const handleChange = (e) => {
-    setSignupData({ ...signupData, [e.target.name]: e.target.value });
-  };
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-  const handleSignup = (e) => {
-    e.preventDefault();
-    // তোমার signup logic এখানে যাবে
-    alert(`Account created for: ${signupData.name}`);
+  const onSubmit = async (data) => {
+    try {
+      const userInfo = {
+        name: data.name,
+        email: data.email,
+        password: data.password
+      };
+
+      const res = await axios.post(
+        "http://localhost:4000/api/user/create-user",
+        userInfo
+      );
+
+      if (res.data?.success) {
+        reset();
+        Swal.fire({
+          position: "top-end",
+          icon: "success",
+          title: "User Created Successfully 🎉",
+          showConfirmButton: false,
+          timer: 1500,
+        });
+        router.push("/login");
+      }
+    } catch (error) {
+      const msg =
+        error.response?.data?.message || "Something went wrong. Try again!";
+      toast.error(msg);
+    }
   };
 
   return (
-    <div className="flex justify-center items-center py-10 bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Create Account</h2>
+    <div className="min-h-screen flex items-center justify-center py-12 px-4">
+      <Toaster />
+      <div className=" shadow-2xl rounded-2xl p-8 w-full max-w-md border border-gray-100 dark:border-blue-800">
+        <h2 className="text-3xl font-bold text-center text-indigo-600 mb-6">
+          Create Your Account
+        </h2>
 
-        <form onSubmit={handleSignup} className="space-y-4">
-          {/* Name */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {/* Full Name */}
           <div>
-            <label className="block text-gray-700 mb-1">Full Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Full Name
+            </label>
             <input
               type="text"
-              name="name"
-              value={signupData.name}
-              onChange={handleChange}
-              placeholder="Enter your full name"
-              className="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-[#DB4444]"
-              required
+              placeholder="Enter your name"
+              {...register("name", { required: "Name is required" })}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            {errors.name && (
+              <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>
+            )}
           </div>
 
-          {/* Email or Phone */}
+          {/* Email */}
           <div>
-            <label className="block text-gray-700 mb-1">Email or Phone</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email
+            </label>
             <input
-              type="text"
-              name="emailOrPhone"
-              value={signupData.emailOrPhone}
-              onChange={handleChange}
-              placeholder="Enter your email or phone"
-              className="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-[#DB4444]"
-              required
+              type="email"
+              placeholder="Enter your email"
+              {...register("email", {
+                required: "Email is required",
+                pattern: {
+                  value: /\S+@\S+\.\S+/,
+                  message: "Invalid email address",
+                },
+              })}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            {errors.email && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           {/* Password */}
-          <div>
-            <label className="block text-gray-700 mb-1">Password</label>
+          <div className="relative">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <input
-              type="password"
-              name="password"
-              value={signupData.password}
-              onChange={handleChange}
+              {...register("password", {
+                required: "Password is required",
+                minLength: { value: 6, message: "Minimum 6 characters" },
+                maxLength: { value: 20, message: "Maximum 20 characters" },
+                pattern: {
+                  value:
+                    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@#$%^&+=])[A-Za-z\d@#$%^&+=]{6,}$/,
+                  message:
+                    "Must contain uppercase, lowercase, number & special character",
+                },
+              })}
+              type={showPass ? "text" : "password"}
               placeholder="Enter your password"
-              className="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-[#DB4444]"
-              required
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            <button
+              type="button"
+              onClick={() => setShowPass(!showPass)}
+              className="absolute right-3 top-9 text-gray-500 hover:text-indigo-600"
+            >
+              {showPass ? <FaEyeSlash /> : <FaEye />}
+            </button>
+            {errors.password && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.password.message}
+              </p>
+            )}
           </div>
 
-          {/* Create Account Button */}
+          {/* Submit Button */}
           <button
             type="submit"
-            className="w-full bg-[#DB4444] text-black py-3 rounded-lg font-semibold "
+            disabled={isSubmitting}
+            className="w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-lg hover:bg-indigo-700 transition disabled:opacity-60"
           >
-            Create Account
+            {isSubmitting ? "Creating Account..." : "Register"}
           </button>
         </form>
 
-        {/* Already have an account */}
-        <p className="text-center text-gray-600 mt-6">
+        <p className="text-center text-sm text-gray-600 mt-4">
           Already have an account?{" "}
-          <a href="/login" className="text-[#DB4444] font-semibold hover:underline">
+          <a
+            href="/login"
+            className="text-indigo-600 font-semibold hover:underline"
+          >
             Login
           </a>
         </p>

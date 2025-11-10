@@ -1,81 +1,172 @@
 "use client";
-import Link from "next/link";
+
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { FaEye, FaEyeSlash, FaGithub, FaGoogle } from "react-icons/fa";
+import Swal from "sweetalert2";
+import toast, { Toaster } from "react-hot-toast";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import {signIn} from 'next-auth/react'
 
 export default function LoginPage() {
-  const [loginData, setLoginData] = useState({
-    emailOrPhone: "",
-    password: "",
+  const [showPass, setShowPass] = useState(false);
+  const router = useRouter();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm();
+
+  const api = axios.create({
+    baseURL: "http://localhost:4000/api",
+    withCredentials: true,
   });
 
-  const handleChange = (e) => {
-    setLoginData({ ...loginData, [e.target.name]: e.target.value });
+  const onSubmit = async (data) => {
+    try {
+      const res = await api.post("/auth/login", data);
+
+      if (res.data?.success) {
+        localStorage.setItem("user", JSON.stringify(res.data.user));
+
+        Swal.fire({
+          position: "top-end",
+          icon: "success",
+          title: "Login Successful 🎉",
+          showConfirmButton: false,
+          timer: 1500,
+        });
+
+        reset();
+        router.push("/");
+      } else {
+        toast.error(res.data.message || "Invalid credentials!");
+      }
+    } catch (error) {
+      const msg =
+        error.response?.data?.message || "Login failed. Please try again!";
+      toast.error(msg);
+    }
   };
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    // তোমার login logic এখানে যাবে
-    alert(`Logged in with: ${loginData.emailOrPhone}`);
+  // 🔹 Google Login
+  const handleGoogleLogin = async () => {
+    await signIn("google", { callbackUrl: "/" });
+  };
+
+  // 🔹 GitHub Login
+  const handleGitHubLogin = async () => {
+    await signIn("github", { callbackUrl: "/" });
   };
 
   return (
-    <div className="flex justify-center items-center  py-10 bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
-        <h2 className="text-2xl font-bold text-black mb-6 text-center">
-          Log in to Exclusive
+    <div className="min-h-screen flex items-center justify-center py-10 px-4 bg-gradient-to-br from-indigo-50 to-white">
+      <Toaster />
+      <div className="shadow-xl rounded-2xl p-8 w-full max-w-md bg-white border border-gray-100">
+        <h2 className="text-3xl font-extrabold text-center text-indigo-600 mb-2">
+          Welcome Back 👋
         </h2>
+        <p className="text-center text-gray-500 mb-6">
+          Log in to access your account
+        </p>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          {/* Email or Phone */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {/* Email */}
           <div>
-            <label className="block text-gray-700 mb-1">Email or Phone</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email
+            </label>
             <input
-              type="text"
-              name="emailOrPhone"
-              value={loginData.emailOrPhone}
-              onChange={handleChange}
-              placeholder="Enter your email or phone"
-              className="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-[#DB4444]"
-              required
+              type="email"
+              placeholder="Enter your email"
+              {...register("email", {
+                required: "Email is required",
+                pattern: {
+                  value: /\S+@\S+\.\S+/,
+                  message: "Invalid email address",
+                },
+              })}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            {errors.email && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           {/* Password */}
-          <div>
-            <label className="block text-gray-700 mb-1">Password</label>
+          <div className="relative">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <input
-              type="password"
-              name="password"
-              value={loginData.password}
-              onChange={handleChange}
+              {...register("password", { required: "Password is required" })}
+              type={showPass ? "text" : "password"}
               placeholder="Enter your password"
-              className="w-full p-3 border border-gray-300 rounded focus:outline-none focus:border-[#DB4444]"
-              required
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            <button
+              type="button"
+              onClick={() => setShowPass(!showPass)}
+              className="absolute right-3 top-9 text-gray-500 hover:text-indigo-600"
+            >
+              {showPass ? <FaEyeSlash /> : <FaEye />}
+            </button>
+            {errors.password && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.password.message}
+              </p>
+            )}
           </div>
 
-          {/* Forget Password */}
-          <div className="text-right">
-            <a href="#" className="text-sm text-gray-500 hover:text-[#DB4444]">
-              Forgot Password?
-            </a>
-          </div>
-
-          {/* Login Button */}
+          {/* Submit */}
           <button
             type="submit"
-            className="w-full bg-[#DB4444] text-black py-3 rounded-lg font-semibold  "
+            disabled={isSubmitting}
+            className="w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-lg hover:bg-indigo-700 transition disabled:opacity-60"
           >
-            Login
+            {isSubmitting ? "Logging in..." : "Login"}
           </button>
         </form>
 
-        {/* Sign Up */}
-        <p className="text-center text-gray-600 mt-6">
-          New Customer?{" "}
-          <Link href="/signup" className="text-[#DB4444] font-semibold hover:underline">
-            Sign Up Here
-          </Link>
+        {/* Divider */}
+        <div className="my-5 flex items-center justify-center">
+          <div className="border-t border-gray-300 w-1/3"></div>
+          <p className="text-gray-500 text-sm mx-2">or</p>
+          <div className="border-t border-gray-300 w-1/3"></div>
+        </div>
+
+        {/* Social Logins */}
+        <div className="flex flex-col gap-3">
+          <button
+            onClick={handleGoogleLogin}
+            className="flex items-center justify-center gap-2 border border-gray-300 py-2.5 rounded-lg hover:bg-gray-50 transition"
+          >
+            <FaGoogle className="text-red-500 text-lg" />
+            Continue with Google
+          </button>
+
+          <button
+            onClick={handleGitHubLogin}
+            className="flex items-center justify-center gap-2 border border-gray-300 py-2.5 rounded-lg hover:bg-gray-50 transition"
+          >
+            <FaGithub className="text-gray-800 text-lg" />
+            Continue with GitHub
+          </button>
+        </div>
+
+        <p className="text-center text-sm text-gray-600 mt-5">
+          Don’t have an account?{" "}
+          <a
+            href="/signup"
+            className="text-indigo-600 font-semibold hover:underline"
+          >
+            Register
+          </a>
         </p>
       </div>
     </div>
